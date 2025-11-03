@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Golf Flight – Range v7 (rotatable Iso)</title>
+<style>
+  :root{
+    --bg:#0b0c10; --panel:#111217; --card:#161823; --muted:#9aa0a6; --text:#e8eaed;
+    --accent:#5dd39e; --accent2:#55c1ff; --border:#202434;
+  }
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#0e1118);color:var(--text);
+    font:14px/1.45 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Inter,Arial}
+  .wrap{display:grid;grid-template-columns:380px 1fr;gap:12px;padding:12px}
+  .left{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px;height:calc(100dvh - 24px);overflow:auto}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px}
+  h1{font-size:18px;margin:12px 0}
+  h2{font-size:13px;margin:0 0 8px;color:var(--accent2);letter-spacing:.3px}
+  .field{display:grid;grid-template-columns:1fr 100px 80px;gap:8px;align-items:center;margin:8px 0}
+  .field label{color:var(--muted)}
+  input[type=range]{width:100%}
+  input[type=number]{width:100%;background:#0f111b;border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 8px}
+  .btn{border:1px solid var(--border);background:#121525;color:var(--text);padding:8px 12px;border-radius:10px;cursor:pointer}
+  .btn.primary{background:linear-gradient(180deg,var(--accent),#3fb784);color:#0b2a1d;border:0;font-weight:600}
+  .btn.row{width:100%}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #26304a}
+  .kv .k{color:var(--muted);font-size:12px}
+  .right{background:#091311;border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;height:calc(100dvh - 24px)}
+  .tabs{display:flex;gap:8px}
+  .tabs .tab{padding:6px 10px;border:1px solid var(--border);background:#121525;border-radius:10px;cursor:pointer;color:var(--text)}
+  .tabs .tab.active{border-color:var(--accent)}
+  canvas{flex:1;border-radius:10px;background:radial-gradient(140% 100% at 50% 100%,#0b1b10 0,#08110b 70%);border:1px solid var(--border);touch-action:none}
+  .hint{font-size:12px;color:var(--muted)}
+  .presets{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .chip{padding:6px 8px;border:1px solid var(--border);border-radius:10px;background:#141821;cursor:pointer;text-align:center}
+  .chip:hover{border-color:#2b354b}
+  .camhud{display:flex;gap:10px;align-items:center;font-size:12px;color:#b9c4d0}
+  .camhud .pill{border:1px solid var(--border);background:#121525;border-radius:999px;padding:4px 8px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <aside class="left">
+      <h1>Golf Flight – Range v7</h1>
+
+      <div class="card">
+        <h2>Club Presets</h2>
+        <div class="presets" id="presetGrid"></div>
+      </div>
+
+      <div class="card">
+        <h2>Club Head</h2>
+        <div class="field"><label>Club Speed (mph)</label><input id="club" type="range" min="40" max="140" step="1"><input id="clubN" type="number" min="40" max="140" step="1"></div>
+        <div class="field"><label>Smash Factor</label><input id="smash" type="range" min="1.10" max="1.55" step="0.01"><input id="smashN" type="number" min="1.10" max="1.55" step="0.01"></div>
+        <div class="field"><label>Dynamic Loft (°)</label><input id="dyn" type="range" min="0" max="50" step="0.5"><input id="dynN" type="number" min="0" max="50" step="0.5"></div>
+        <div class="field"><label>Attack (°)</label><input id="aoa" type="range" min="-10" max="10" step="0.1"><input id="aoaN" type="number" min="-10" max="10" step="0.1"></div>
+        <div class="field"><label>Club Path (°)</label><input id="path" type="range" min="-10" max="10" step="0.1"><input id="pathN" type="number" min="-10" max="10" step="0.1"></div>
+        <div class="field"><label>Face Angle (°)</label><input id="face" type="range" min="-10" max="10" step="0.1"><input id="faceN" type="number" min="-10" max="10" step="0.1"></div>
+        <div class="field"><label>Impact H (mm)</label><input id="ih" type="range" min="-20" max="20" step="1"><input id="ihN" type="number" min="-20" max="20" step="1"></div>
+        <div class="field"><label>Impact V (mm)</label><input id="iv" type="range" min="-20" max="20" step="1"><input id="ivN" type="number" min="-20" max="20" step="1"></div>
+      </div>
+
+      <div class="card">
+        <h2>Environment & Aero</h2>
+        <div class="field"><label>Wind Speed (mph)</label><input id="wind" type="range" min="-30" max="30" step="1"><input id="windN" type="number" min="-30" max="30" step="1"></div>
+        <div class="field"><label>Wind Dir (° from downrange)</label><input id="wdir" type="range" min="-180" max="180" step="1"><input id="wdirN" type="number" min="-180" max="180" step="1"></div>
+        <div class="field"><label>Temp (°F)</label><input id="temp" type="range" min="30" max="100" step="1"><input id="tempN" type="number" min="30" max="100" step="1"></div>
+        <div class="field"><label>Altitude (m)</label><input id="alt" type="range" min="0" max="2500" step="50"><input id="altN" type="number" min="0" max="2500" step="50"></div>
+        <div class="field"><label>Lift Scale (Cl×)</label><input id="clx" type="range" min="0.6" max="1.4" step="0.02"><input id="clxN" type="number" min="0.6" max="1.4" step="0.02"></div>
+        <div class="field"><label>Drag Scale (Cd×)</label><input id="cdx" type="range" min="0.7" max="1.3" step="0.02"><input id="cdxN" type="number" min="0.7" max="1.3" step="0.02"></div>
+        <div class="field"><label>Spin Decay k</label><input id="kspin" type="range" min="0" max="0.02" step="0.0005"><input id="kspinN" type="number" min="0" max="0.02" step="0.0005"></div>
+        <button class="btn primary row" id="simulate">Simulate</button>
+      </div>
+
+      <div class="card">
+        <h2>Derived Metrics</h2>
+        <div class="kv"><span class="k">Ball Speed</span><span id="m_bs">–</span></div>
+        <div class="kv"><span class="k">Spin-Loft</span><span id="m_sl">–</span></div>
+        <div class="kv"><span class="k">Spin Axis</span><span id="m_ax">–</span></div>
+        <div class="kv"><span class="k">Reynolds Re</span><span id="m_re">–</span></div>
+        <div class="kv"><span class="k">Spin Param S</span><span id="m_s">–</span></div>
+        <div class="kv"><span class="k">Dynamic Pressure q</span><span id="m_q">–</span></div>
+      </div>
+
+      <div class="card">
+        <h2>Outputs</h2>
+        <div class="grid2">
+          <div class="kv"><span class="k">Carry</span><span id="o_carry">–</span></div>
+          <div class="kv"><span class="k">Total</span><span id="o_total">–</span></div>
+          <div class="kv"><span class="k">Peak</span><span id="o_apex">–</span></div>
+          <div class="kv"><span class="k">Time</span><span id="o_time">–</span></div>
+          <div class="kv"><span class="k">Offline</span><span id="o_off">–</span></div>
+          <div class="kv"><span class="k">Spin (rpm)</span><span id="o_spin">–</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Vector Overlays</h2>
+        <div class="hint">Iso is rotatable. Drag to rotate, scroll to zoom.</div>
+        <div class="grid2" style="margin-top:8px">
+          <div class="camhud">
+            <span class="pill">Yaw: <span id="hudYaw">-35°</span></span>
+            <span class="pill">Pitch: <span id="hudPitch">30°</span></span>
+            <span class="pill">Zoom: <span id="hudZoom">1.00×</span></span>
+          </div>
+          <div style="text-align:right">
+            <button id="camReset" class="btn">Reset View</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="right">
+      <div class="tabs">
+        <button class="tab active" data-v="side">Side</button>
+        <button class="tab" data-v="top">Top</button>
+        <button class="tab" data-v="iso">Iso</button>
+      </div>
+
+      <div class="hint">600-yd range. Iso view: drag to rotate, scroll/pinch to zoom.</div>
+      <canvas id="cv" width="1180" height="640"></canvas>
+    </section>
+  </div>
+
+<script>
+(() => {
+  "use strict";
+  /* ---------- constants ---------- */
+  const DEG=Math.PI/180, MPH=0.44704, FT=0.3048, YD=0.9144, g=9.80665;
+  const R=0.021335, A=Math.PI*R*R, D=2*R;
+  const RANGE_YD=600, RANGE_M=RANGE_YD*YD, HALF_WIDTH_YD=80, HALF_WIDTH_M=HALF_WIDTH_YD*YD;
+
+  /* ---------- dom helpers ---------- */
+  const $=id=>document.getElementById(id);
+  const bind=(r,n)=>{ r.addEventListener('input',()=>n.value=r.value); n.addEventListener('input',()=>r.value=n.value); };
+  ["club","smash","dyn","aoa","path","face","ih","iv","wind","wdir","temp","alt","clx","cdx","kspin"]
+    .forEach(id=>bind($(id),$(id+"N")));
+  const put=(id,txt)=>{ const el=$(id); if(el) el.textContent=txt; };
+
+  /* ---------- presets ---------- */
+  const PRESETS=[["Driver",110,1.48,14,2],["3W",105,1.47,13,1],["5W",100,1.47,15,1],
+                 ["3H",98,1.45,18,1],["4H",96,1.45,20,1],["5H",94,1.44,22,1],
+                 ["4I",92,1.40,18,-3],["5I",90,1.38,20,-3],["6I",87,1.36,23,-3],
+                 ["7I",84,1.33,27,-3],["8I",80,1.30,31,-3],["9I",76,1.28,36,-3],["PW",72,1.25,46,-4]];
+  function buildPresetChips(){
+    const g=$("presetGrid"); g.innerHTML="";
+    PRESETS.forEach(([name,cs,sm,dl,aa])=>{
+      const el=document.createElement("div"); el.className="chip"; el.textContent=name;
+      el.title=`CS ${cs} | SF ${sm} | Dyn ${dl} | AOA ${aa}`;
+      el.addEventListener("click",()=>applyPreset(cs,sm,dl,aa));
+      g.appendChild(el);
+    });
+  }
+  function applyPreset(cs,sm,dl,aa){
+    $("club").value=$("clubN").value=cs; $("smash").value=$("smashN").value=sm;
+    $("dyn").value=$("dynN").value=dl; $("aoa").value=$("aoaN").value=aa;
+    $("path").value=$("pathN").value=0; $("face").value=$("faceN").value=0;
+    $("ih").value=$("ihN").value=0; $("iv").value=$("ivN").value=0;
+  }
+
+  /* ---------- physics ---------- */
+  function airDensity(tempF,alt){ const T=(tempF-32)*5/9+273.15; const rho0=1.225; const rhoAlt=rho0*Math.exp(-alt/8000); return rhoAlt*(288.15/T); }
+  function kinNu(tempF){ const Tc=(tempF-32)*5/9;
+    const mu=1.716e-5*Math.pow((Tc+273.15)/273.15,1.5)*(273.15+110.4)/((Tc+273.15)+110.4);
+    const rho=airDensity(tempF,0); return mu/rho; }
+  function aeroCoeffs(V,spin_rps,clx,cdx,tempF){
+    const nu=kinNu(tempF), Re=V*D/nu, S=(spin_rps*2*Math.PI*R)/Math.max(V,0.1);
+    const Cd0=(Re<1.8e5)? 0.30+2e5/(Re+2e4) : 0.17+0.02*Math.exp(-Math.pow((Re-2.3e5)/5e4,2));
+    const Cl0=Math.max(0,Math.min(0.35,0.08+0.55*S-0.12*S*S));
+    return {Cd:Math.min(0.5,Math.max(0.12,Cd0*cdx)), Cl:Math.min(0.5,Math.max(0,Cl0*clx)), Re, S};
+  }
+  function airVec(speed_mph,dir_deg){ const v=speed_mph*MPH, a=dir_deg*DEG; return [v*Math.cos(a),0,v*Math.sin(a)]; }
+  const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+  const mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s], len=v=>Math.hypot(v[0],v[1],v[2]), nrm=v=>{const L=len(v)||1;return [v[0]/L,v[1]/L,v[2]/L];};
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+
+  function initialFromClub(){
+    const Vc=+$("club").value*MPH, smash=+$("smash").value, dyn=+$("dyn").value, aoa=+$("aoa").value;
+    const face=+$("face").value, path=+$("path").value, ih=+$("ih").value, iv=+$("iv").value;
+    const Vb=Vc*smash;
+    const launch=0.85*dyn+0.15*aoa+0.02*iv;
+    const faceToPath=face-path;
+    const az=0.85*face+0.15*path+0.02*ih;
+    const spinLoft=Math.min(60,Math.max(2,dyn-aoa));
+    let back=1.7*(+$("club").value)*spinLoft + (-120)*iv; back=Math.max(500,Math.min(12000,back));
+    let side=80*Math.sin(faceToPath*DEG)*(+$("club").value/100) + 80*ih;
+    const spin=Math.sqrt(back*back+side*side), axis=Math.atan2(side,back);
+    const la=launch*DEG, azr=az*DEG;
+    const vx=Vb*Math.cos(la)*Math.cos(azr), vy=Vb*Math.sin(la), vz=Vb*Math.cos(la)*Math.sin(azr);
+    return { pos:[0,0,0], vel:[vx,vy,vz], spin_rpm:spin, axis, meta:{aoa, dyn, launch, path, face, az} };
+  }
+
+  function simulateFromIC(init, env){
+    const dt=0.005, m=0.04593, rho=airDensity(env.tempF,env.alt), wind=airVec(env.wind,env.wdir);
+    let p=init.pos.slice(), v=init.vel.slice(), spin=init.spin_rpm/60, axis=[0,-Math.sin(init.axis), Math.cos(init.axis)];
+    const traj=[]; let carryIdx=null, firstLand=true, t=0, apex=0;
+    while(t<25){
+      const vrel=sub(v,wind), s=Math.max(0.01,len(vrel)), vhat=nrm(vrel);
+      const {Cd,Cl}=aeroCoeffs(s,spin,env.clx,env.cdx,env.tempF);
+      const Ldir=nrm(cross(axis,vhat));
+      const q=0.5*rho*s*s;
+      const a=add(add(mul(vhat,-q*Cd*A/m), mul(Ldir,q*Cl*A/m)), [0,-g,0]);
+      v=add(v,mul(a,dt)); p=add(p,mul(v,dt));
+      apex=Math.max(apex,p[1]); spin=Math.max(0,spin*(1-env.kspin*dt)); t+=dt;
+      if(p[1]<=0){
+        if(firstLand){ carryIdx=traj.length; firstLand=false; }
+        const e=0.35, mu=0.20, vn=v[1]; v[1]=-e*vn;
+        const vH=len([v[0],0,v[2]]);
+        if(vH<0.05 && Math.abs(v[1])<0.35){ p[1]=0; traj.push({p:p.slice()}); break; }
+        if(vH>0.01){ const vh=[v[0]/vH,0,v[2]/vH]; const d=mu*(1+e)*Math.abs(vn); const newH=Math.max(0,vH-d); v[0]=vh[0]*newH; v[2]=vh[2]*newH; }
+        p[1]=0;
+      }
+      traj.push({p:p.slice()});
+      if(traj.length>22000) break;
+    }
+    const xs=traj.map(o=>o.p[0]), ys=traj.map(o=>o.p[1]);
+    const last=traj[traj.length-1].p;
+    const carry=(carryIdx!=null? xs[carryIdx]: last[0]);
+    return { traj, apex, carry, total:last[0], off:last[2], time:t };
+  }
+
+  /* ---------- canvas, camera, projections & drawing ---------- */
+  const cv=$("cv"), ctx=cv.getContext("2d");
+  let currentTraj=[], view="side", lastInit=null, animId=0, animIdx=0;
+
+  // Camera state for Iso
+  const CAM = {
+    yawDeg:-35, pitchDeg:30, zoom:1.0, groundBias:0.12, margin:40,
+    clamp(){ this.pitchDeg=Math.max(-5,Math.min(75,this.pitchDeg));
+             this.zoom=Math.max(0.6,Math.min(1.8,this.zoom)); },
+    reset(){ this.yawDeg=-35; this.pitchDeg=30; this.zoom=1.0; }
+  };
+
+  function rotY([x,y,z], a){ const c=Math.cos(a), s=Math.sin(a); return [ c*x + s*z, y, -s*x + c*z ]; }
+  function rotX([x,y,z], a){ const c=Math.cos(a), s=Math.sin(a); return [ x, c*y - s*z, s*y + c*z ]; }
+
+  // Build projector that fits bounds into canvas for given camera
+  function makeProjectorIso(bounds, cam){
+    const {minX, maxX, maxY, minZ, maxZ} = bounds;
+    const yaw = cam.yawDeg*DEG, pitch = cam.pitchDeg*DEG;
+    const w = cv.width, h = cv.height, M = cam.margin;
+
+    const ex = rotX(rotY([1,0,0], yaw), pitch);
+    const ey = rotX(rotY([0,1,0], yaw), pitch);
+    const ez = rotX(rotY([0,0,1], yaw), pitch);
+
+    const xs=[0, (maxX-minX)];
+    const ys=[0, maxY];
+    const zs=[minZ, maxZ];
+
+    let minPX=+1e9, maxPX=-1e9, minPY=+1e9, maxPY=-1e9;
+    for(const X of xs) for(const Y of ys) for(const Z of zs){
+      const px = ex[0]*X + ey[0]*Y + ez[0]*Z;
+      const py = ex[1]*X + ey[1]*Y + ez[1]*Z;
+      if(px<minPX) minPX=px; if(px>maxPX) maxPX=px;
+      if(py<minPY) minPY=py; if(py>maxPY) maxPY=py;
+    }
+
+    const fitW = (w - 2*M), fitH = (h - 2*M);
+    const sX = fitW / Math.max(1e-6, (maxPX - minPX));
+    const sY = fitH / Math.max(1e-6, (maxPY - minPY));
+    const S  = Math.min(sX, sY) * cam.zoom;
+
+    const biasY = (fitH - (maxPY-minPY)*S) * cam.groundBias;
+
+    return (x,y,z)=>{
+      const X = (x - minX), Y = y, Z = z;
+      const px = ex[0]*X + ey[0]*Y + ez[0]*Z;
+      const py = ex[1]*X + ey[1]*Y + ez[1]*Z;
+      const sx = M + (px - minPX)*S;
+      const sy = M + (maxPY - minPY - (py - minPY))*S + biasY;
+      return [sx, sy];
+    };
+  }
+
+  function drawRangeBackground(minX,maxX,maxZ){
+    const w=cv.width,h=cv.height;
+    ctx.clearRect(0,0,w,h);
+
+    if(view==="iso"){
+      const proj=makeProjectorIso({ minX, maxX, maxY: 40, minZ:-maxZ, maxZ:+maxZ }, CAM);
+      ctx.fillStyle="rgba(12,28,17,0.95)"; ctx.fillRect(0,0,w,h);
+
+      // grid & fairway stripe
+      ctx.lineWidth=1; ctx.strokeStyle="rgba(52,90,61,0.75)";
+      for(let yd=0; yd<=RANGE_YD; yd+=50){
+        const x=yd*YD; const a=proj(x,0,-HALF_WIDTH_M), b=proj(x,0, HALF_WIDTH_M);
+        ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+        if(yd%100===0){ const lab=proj(x,0,HALF_WIDTH_M); ctx.fillStyle="#b7ccb9"; ctx.font="12px ui-monospace, Menlo, monospace";
+          ctx.fillText(yd+" yd", lab[0]+4, lab[1]-4); }
+      }
+      for(let z=-HALF_WIDTH_M; z<=HALF_WIDTH_M; z+=20*YD){
+        const a=proj(minX,0,z), b=proj(maxX,0,z);
+        ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+      }
+      const fw=60*YD, z1=-fw/2, z2=fw/2;
+      ctx.fillStyle="rgba(26,79,40,0.85)";
+      const poly=[ proj(minX,0,z1), proj(maxX,0,z1), proj(maxX,0,z2), proj(minX,0,z2) ];
+      ctx.beginPath(); ctx.moveTo(poly[0][0],poly[0][1]); for(let i=1;i<poly.length;i++) ctx.lineTo(poly[i][0],poly[i][1]); ctx.closePath(); ctx.fill();
+
+      ctx.setLineDash([2,4]); ctx.strokeStyle="#9be9a8";
+      const t1=proj(RANGE_M,0,-HALF_WIDTH_M), t2=proj(RANGE_M,0,HALF_WIDTH_M);
+      ctx.beginPath(); ctx.moveTo(t1[0],t1[1]); ctx.lineTo(t2[0],t2[1]); ctx.stroke(); ctx.setLineDash([]);
+      const tee=proj(0,0,0); ctx.fillStyle="#ffd166"; ctx.beginPath(); ctx.arc(tee[0],tee[1],5,0,Math.PI*2); ctx.fill();
+      return;
+    }
+
+    // top/side (unchanged)
+    if(view==="top"){
+      ctx.fillStyle="rgba(11,31,18,0.9)"; ctx.fillRect(0,0,w,h);
+      const toX=x=> 40 + (x-minX)/(maxX-minX)*(w-80);
+      const toZ=z=> (h-40) - ((z+HALF_WIDTH_M)/(2*HALF_WIDTH_M))*(h-80);
+      const fw=60*YD, top=toZ(+fw/2), bot=toZ(-fw/2);
+      ctx.fillStyle="rgba(26,79,40,0.9)"; ctx.fillRect(40, Math.min(top,bot), (w-80), Math.abs(top-bot));
+      ctx.strokeStyle="#2b6b3b"; ctx.setLineDash([6,10]); ctx.beginPath();
+      ctx.moveTo(toX(0), toZ(+HALF_WIDTH_M)); ctx.lineTo(toX(0), toZ(-HALF_WIDTH_M)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle="#7c3aed"; ctx.lineWidth=2; ctx.setLineDash([3,7]);
+      ctx.beginPath(); ctx.moveTo(toX(minX), toZ(+HALF_WIDTH_M)); ctx.lineTo(toX(maxX), toZ(+HALF_WIDTH_M)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(toX(minX), toZ(-HALF_WIDTH_M)); ctx.lineTo(toX(maxX), toZ(-HALF_WIDTH_M)); ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.fillStyle="rgba(12,28,17,0.95)"; ctx.fillRect(0,0,w,h);
+    }
+    const toX=x=> 40 + (x-minX)/(maxX-minX)*(w-80);
+    ctx.strokeStyle="rgba(52,90,61,0.8)"; ctx.lineWidth=1;
+    for(let yd=0; yd<=RANGE_YD; yd+=50){
+      const xm=yd*YD, sx=toX(xm);
+      ctx.beginPath(); ctx.moveTo(sx, view==="side"? (cv.height-40): 40); ctx.lineTo(sx, cv.height-40); ctx.stroke();
+      if(yd%100===0){ ctx.fillStyle="#b7ccb9"; ctx.font="12px ui-monospace, Menlo, monospace"; ctx.fillText(yd+" yd", sx+4, cv.height-22); }
+    }
+    ctx.fillStyle="#ffd166"; ctx.beginPath(); ctx.arc(toX(0), cv.height-40, 5, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#9be9a8"; ctx.setLineDash([2,4]); ctx.beginPath(); ctx.moveTo(toX(RANGE_M), 40); ctx.lineTo(toX(RANGE_M), cv.height-40); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  function draw(traj){
+    if(Array.isArray(traj)) currentTraj=traj;
+    const w=cv.width,h=cv.height;
+
+    const xs=currentTraj.map(o=>o.p[0]||0), ys=currentTraj.map(o=>o.p[1]||0);
+    const minX=0, maxX=Math.max(RANGE_M, (xs.length? Math.max(...xs):1)*1.05);
+    const maxY=Math.max(1,(ys.length? Math.max(...ys):1)*1.2), maxZ=HALF_WIDTH_M;
+
+    drawRangeBackground(minX,maxX,maxZ);
+    if(currentTraj.length<2) return;
+
+    if(view==="iso"){
+      const proj=makeProjectorIso({minX,maxX,maxY,minZ:-maxZ,maxZ:+maxZ}, CAM);
+      ctx.lineWidth=2.8; ctx.strokeStyle="#88e1ff";
+      ctx.beginPath();
+      for(let i=0;i<currentTraj.length;i++){
+        const p=currentTraj[i].p; const pt=proj(p[0],p[1],p[2]);
+        if(i===0) ctx.moveTo(pt[0],pt[1]); else ctx.lineTo(pt[0],pt[1]);
+      }
+      ctx.stroke();
+      const last=currentTraj[currentTraj.length-1].p, land=proj(last[0],0,last[2]);
+      ctx.fillStyle="#ffd166"; ctx.beginPath(); ctx.arc(land[0],land[1],6,0,Math.PI*2); ctx.fill();
+      return;
+    }
+
+    const toSide=(x,y)=>[ 40 + (x-minX)/(maxX-minX)*(w-80), (h-40) - (y/maxY)*(h-80) ];
+    const toTop =(x,z)=>[ 40 + (x-minX)/(maxX-minX)*(w-80), (h-40) - ((z+maxZ)/(2*maxZ))*(h-80) ];
+    ctx.lineWidth=2.8; ctx.strokeStyle=(view==="side")? "#55c1ff" : "#5dd39e";
+    ctx.beginPath();
+    for(let i=0;i<currentTraj.length;i++){
+      const p=currentTraj[i].p; const pt=(view==="side")? toSide(p[0],p[1]) : toTop(p[0],p[2]);
+      if(i===0) ctx.moveTo(pt[0],pt[1]); else ctx.lineTo(pt[0],pt[1]);
+    }
+    ctx.stroke();
+    const last=currentTraj[currentTraj.length-1].p;
+    const land=(view==="side")? toSide(last[0],0) : toTop(last[0],last[2]);
+    ctx.fillStyle="#ffd166"; ctx.beginPath(); ctx.arc(land[0], land[1], 6, 0, Math.PI*2); ctx.fill();
+  }
+
+  function startAnim(){
+    cancelAnimationFrame(animId);
+    if(!$("animOn")) return;
+    if(!$("animOn").checked || currentTraj.length<2) return;
+
+    animIdx=0;
+    const xs=currentTraj.map(o=>o.p[0]); const minX=0, maxX=Math.max(RANGE_M, Math.max(...xs)*1.05);
+    const w=cv.width,h=cv.height, maxZ=HALF_WIDTH_M;
+    const projIso=makeProjectorIso({
+      minX, maxX,
+      maxY: Math.max(1, Math.max(...currentTraj.map(o=>o.p[1]))*1.2),
+      minZ:-HALF_WIDTH_M, maxZ:+HALF_WIDTH_M
+    }, CAM);
+    const toSide=(x,y)=>[ 40 + (x-minX)/(maxX-minX)*(w-80), (h-40) - (y/(Math.max(1,Math.max(...currentTraj.map(o=>o.p[1]))*1.2)))*(h-80) ];
+    const toTop =(x,z)=>[ 40 + (x-minX)/(maxX-minX)*(w-80), (h-40) - ((z+maxZ)/(2*maxZ))*(h-80) ];
+
+    const step=()=>{
+      draw(); // redraw static
+      const p=currentTraj[Math.min(animIdx,currentTraj.length-1)].p;
+      let pt;
+      if(view==="iso") pt=projIso(p[0],p[1],p[2]);
+      else if(view==="side") pt=toSide(p[0],p[1]);
+      else pt=toTop(p[0],p[2]);
+      ctx.fillStyle="#ffffff"; ctx.beginPath(); ctx.arc(pt[0],pt[1],4,0,Math.PI*2); ctx.fill();
+      animIdx=Math.min(animIdx+4, currentTraj.length-1);
+      if(animIdx<currentTraj.length-1 && $("animOn").checked) animId=requestAnimationFrame(step);
+    };
+    animId=requestAnimationFrame(step);
+  }
+
+  // tabs
+  document.querySelectorAll(".tab").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active"); view=btn.dataset.v; draw(); startAnim();
+    });
+  });
+
+  /* ---------- camera interaction (Iso) ---------- */
+  function updateCamHud(){
+    $("hudYaw").textContent = `${CAM.yawDeg.toFixed(0)}°`;
+    $("hudPitch").textContent = `${CAM.pitchDeg.toFixed(0)}°`;
+    $("hudZoom").textContent = `${CAM.zoom.toFixed(2)}×`;
+  }
+  $("camReset").addEventListener("click", ()=>{ CAM.reset(); updateCamHud(); draw(); startAnim(); });
+
+  let drag=false, lastX=0, lastY=0;
+  cv.addEventListener("pointerdown", (e)=>{ if(view!=="iso") return; drag=true; lastX=e.clientX; lastY=e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", (e)=>{
+    if(!drag || view!=="iso") return;
+    const dx=e.clientX-lastX, dy=e.clientY-lastY; lastX=e.clientX; lastY=e.clientY;
+    CAM.yawDeg += dx*0.25; CAM.pitchDeg -= dy*0.25; CAM.clamp(); updateCamHud(); draw(); startAnim();
+  });
+  cv.addEventListener("pointerup", ()=>{ drag=false; });
+  cv.addEventListener("wheel",(e)=>{
+    if(view!=="iso") return;
+    e.preventDefault();
+    const k = (e.deltaY>0)? 0.95 : 1.05;
+    CAM.zoom *= k; CAM.clamp(); updateCamHud(); draw(); startAnim();
+  }, {passive:false});
+
+  /* ---------- derived + run ---------- */
+  function updateDerived(init){
+    const Vb=Math.hypot(...init.vel)/MPH, spinLoft=(+$("dyn").value- +$("aoa").value).toFixed(1);
+    const axisDeg=(init.axis/DEG).toFixed(1), nu=kinNu(+$("temp").value), Re=(Math.hypot(...init.vel)*D/nu);
+    const S=(init.spin_rpm/60*2*Math.PI*R)/Math.max(0.1,Math.hypot(...init.vel));
+    const q=0.5*airDensity(+$("temp").value,+$("alt").value)*Math.pow(Math.hypot(...init.vel),2);
+    put("m_bs",Vb.toFixed(1)+" mph"); put("m_sl",spinLoft+"°"); put("m_ax",axisDeg+"°");
+    put("m_re",Re.toExponential(2)); put("m_s",S.toFixed(3)); put("m_q",Math.round(q)+" Pa");
+  }
+
+  function runOnce(){
+    const init=initialFromClub(); lastInit=init; updateDerived(init);
+    const env={ tempF:+$("temp").value, alt:+$("alt").value, wind:+$("wind").value, wdir:+$("wdir").value,
+                clx:+$("clx").value, cdx:+$("cdx").value, kspin:+$("kspin").value };
+    const out=simulateFromIC(init, env);
+    const yd=m=>(m/YD).toFixed(1)+" yd", ft=m=>(m/FT).toFixed(1)+" ft";
+    put("o_carry",yd(out.carry)); put("o_total",yd(out.total)); put("o_apex",ft(out.apex));
+    put("o_time",out.time.toFixed(2)+" s"); put("o_off",yd(out.off)); put("o_spin",Math.round(init.spin_rpm));
+    draw(out.traj); startAnim();
+  }
+  $("simulate").addEventListener("click", runOnce);
+
+  // CSV tools (unchanged)
+  let csvShots=[];
+  function parseCsv(){
+    const raw=$("csvArea")?.value?.trim(); if(!raw){ const el=$("csvInfo"); if(el) el.textContent="No data."; return; }
+    const rows=raw.split(/\r?\n/).map(r=>r.split(","));
+    const hdr=rows[0].map(s=>s.trim().toLowerCase()), id=n=>hdr.indexOf(n);
+    const idx={ club:id("club"), bs:id("ball_speed_mph"), la:id("launch_deg"), az:id("azimuth_deg"),
+                spin:id("spin_rpm"), ax:id("spin_axis_deg"), tf:id("env_temp_F"), am:id("env_alt_m"), wm:id("wind_mph"), wd:id("wind_dir_deg") };
+    csvShots=[];
+    for(let i=1;i<rows.length;i++){
+      const c=rows[i]; if(!c||!c.length) continue;
+      const bs=+c[idx.bs], la=+c[idx.la], az=+c[idx.az], sp=+c[idx.spin], ax=+c[idx.ax];
+      const tf=+c[idx.tf]||+$("temp").value, am=+c[idx.am]||+$("alt").value, wm=+c[idx.wm]||+$("wind").value, wd=+c[idx.wd]||+$("wdir").value;
+      const V=bs*MPH, lr=la*DEG, ar=az*DEG;
+      const v=[V*Math.cos(lr)*Math.cos(ar), V*Math.sin(lr), V*Math.cos(lr)*Math.sin(ar)];
+      csvShots.push({ init:{ pos:[0,0,0], vel:v, spin_rpm:Math.max(0,sp||0), axis:(isFinite(ax)? ax*DEG:0), meta:{launch:la, az} },
+                      env:{ tempF:tf, alt:am, wind:wm, wdir:wd, clx:+$("clx").value, cdx:+$("cdx").value, kspin:+$("kspin").value }});
+    }
+    const el=$("csvInfo"); if(el) el.textContent=`${csvShots.length} shots parsed.`;
+  }
+  function simCsv(){
+    if(!csvShots.length){ const el=$("csvInfo"); if(el) el.textContent="Paste CSV and click Parse first."; return; }
+    const N=Math.min(5,csvShots.length), allTraj=[];
+    for(let i=0;i<N;i++) allTraj.push(simulateFromIC(csvShots[i].init,csvShots[i].env).traj);
+    view="top"; document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+    document.querySelector('.tab[data-v="top"]').classList.add("active");
+    const w=cv.width,h=cv.height, minX=0, maxX=RANGE_M, maxZ=HALF_WIDTH_M;
+    ctx.clearRect(0,0,w,h); drawRangeBackground(minX,maxX,maxZ);
+    const toTop=(x,z)=>[ 40 + (x-minX)/(maxX-minX)*(w-80), (h-40) - ((z+maxZ)/(2*maxZ))*(h-80) ];
+    const colors=["#5dd39e","#55c1ff","#ffb86c","#ff79c6","#50fa7b"];
+    for(let k=0;k<N;k++){
+      ctx.beginPath(); ctx.strokeStyle=colors[k%colors.length]; ctx.lineWidth=2.4;
+      const t=allTraj[k];
+      for(let i=0;i<t.length;i++){ const pt=toTop(t[i].p[0], t[i].p[2]); if(i===0) ctx.moveTo(pt[0],pt[1]); else ctx.lineTo(pt[0],pt[1]); }
+      ctx.stroke();
+    }
+  }
+
+  /* ---------- boot ---------- */
+  function setDefaults(){
+    $("club").value=$("clubN").value=110; $("smash").value=$("smashN").value=1.48;
+    $("dyn").value=$("dynN").value=14; $("aoa").value=$("aoaN").value=2;
+    $("path").value=$("pathN").value=0; $("face").value=$("faceN").value=0;
+    $("ih").value=$("ihN").value=0; $("iv").value=$("ivN").value=0;
+    $("wind").value=$("windN").value=0; $("wdir").value=$("wdirN").value=0;
+    $("temp").value=$("tempN").value=70; $("alt").value=$("altN").value=1400;
+    $("clx").value=$("clxN").value=1.0; $("cdx").value=$("cdxN").value=1.0; $("kspin").value=$("kspinN").value=0.006;
+    buildPresetChips(); CAM.reset(); updateCamHud();
+  }
+  setDefaults();
+  document.getElementById("simulate").click();
+})();
+</script>
+</body>
+</html>
